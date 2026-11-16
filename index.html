@@ -2516,10 +2516,15 @@ function PlacementView(){
   const [view,setView]=useState(null);
   const [state,setState]=useState("idle");
   const [err,setErr]=useState("");
-  async function load(k){
+  // 2026-11-16 7日・累計のボタン：7日＝昨日までの7日間、累計＝配信開始（2026-09-24）〜昨日（ダッシュボードと同じ区切り）
+  const yday=ymd(new Date(Date.now()-86400000));
+  const P7={since:ymd(new Date(Date.now()-7*86400000)),until:yday}, PALL={since:"2026-09-24",until:yday};
+  const pick=(p)=>{ setSince(p.since); setUntil(p.until); load(adKey,p.since,p.until); };
+  async function load(k,s0,u0){
+    const s=s0||since, u=u0||until;
     setState("loading"); setErr("");
     try{
-      const url=API+"?type=placement&since="+encodeURIComponent(since)+"&until="+encodeURIComponent(until)+"&adKey="+encodeURIComponent(k)+"&_="+Date.now();
+      const url=API+"?type=placement&since="+encodeURIComponent(s)+"&until="+encodeURIComponent(u)+"&adKey="+encodeURIComponent(k)+"&_="+Date.now();
       const raw=await jsonpRetry(url, 2, 60000);
       if(!raw || raw.ok===false){ setErr((raw&&raw.error)||"取得に失敗しました"); setState("error"); return; }
       setView(raw); setKeys(raw.keys||[]); setState("done");
@@ -2532,6 +2537,10 @@ function PlacementView(){
   return (
     <div>
       <div className="row-controls">
+        <div className="seg">
+          <button className={since===P7.since&&until===P7.until?"active":""} onClick={()=>pick(P7)}>7日</button>
+          <button className={since===PALL.since&&until===PALL.until?"active":""} onClick={()=>pick(PALL)}>累計</button>
+        </div>
         <div className="dz">
           <input type="date" value={since} max={until} onChange={e=>setSince(e.target.value)} />
           <span className="dz-sep">〜</span>
